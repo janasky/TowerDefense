@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>塔防 TOWER DEFENSE</title>
+<meta name="description" content="纯 pygame 写的单文件 Windows 塔防：7 种塔与羁绊、6 区域战役、无限深层无尽、每日挑战、种子地图、自定义关卡编辑器。">
+<style>
+  :root{
+    --bg:#0d1411; --bg2:#111a15; --card:#14201a; --line:#22352b;
+    --txt:#dfeae2; --dim:#8ba296; --ok:#8ef0b8; --gold:#ffd68a;
+    --blue:#8ecaff; --orange:#ffb066; --violet:#c0a6ff;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{
+    background:
+      radial-gradient(1200px 600px at 50% -100px, #17301f 0%, transparent 70%),
+      var(--bg);
+    color:var(--txt);
+    font:16px/1.65 -apple-system,"Segoe UI","Microsoft YaHei",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:var(--ok);text-decoration:none}
+  a:hover{text-decoration:underline}
+  .wrap{max-width:1080px;margin:0 auto;padding:0 22px}
+  header{padding:64px 0 40px;text-align:center}
+  h1{
+    font-size:clamp(38px,7vw,68px);letter-spacing:.22em;margin:0 0 6px;
+    color:var(--ok);text-shadow:0 0 26px rgba(120,240,180,.28);font-weight:800;
+  }
+  .sub{letter-spacing:.32em;color:#6f8b7c;font-size:14px;margin-bottom:22px}
+  .lead{color:var(--dim);max-width:640px;margin:0 auto 30px}
+  .cta{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+  .btn{
+    display:inline-flex;align-items:center;gap:9px;
+    padding:14px 26px;border-radius:12px;border:1px solid var(--line);
+    background:linear-gradient(180deg,#1b2f24,#152219);color:#eaf7ef;
+    font-weight:700;font-size:17px;transition:.18s;text-decoration:none;
+  }
+  .btn:hover{transform:translateY(-2px);border-color:#4a7d60;text-decoration:none}
+  .btn.primary{background:linear-gradient(180deg,#2a6b47,#1c4a31);border-color:#3f8f60;color:#f2fff7}
+  .btn small{font-weight:500;color:#9fbfae;font-size:12px}
+  section{padding:44px 0}
+  h2{font-size:24px;margin:0 0 6px;color:#eaf6ef}
+  h2 .tag{font-size:12px;color:#0d1411;background:var(--ok);padding:2px 8px;border-radius:6px;vertical-align:middle;margin-left:10px;font-weight:800}
+  .sec-desc{color:var(--dim);margin:0 0 22px}
+  .grid{display:grid;gap:14px}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+  .card{
+    background:linear-gradient(180deg,var(--card),#101a15);
+    border:1px solid var(--line);border-radius:14px;padding:18px;
+  }
+  .card h3{margin:0 0 6px;font-size:17px;color:#e9f6ee}
+  .card p{margin:0;color:var(--dim);font-size:14.5px}
+  .card .k{color:var(--gold);font-weight:700}
+  .shots{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+  figure{margin:0;background:#0a100d;border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  figure img{display:block;width:100%;height:auto}
+  figcaption{padding:10px 14px;color:var(--dim);font-size:13px;border-top:1px solid var(--line)}
+  .towers{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}
+  .tower{background:#101a15;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .tower b{display:block;font-size:15px;margin-bottom:2px}
+  .tower span{color:var(--dim);font-size:12.5px}
+  .t1 b{color:#9fe6ff}.t2 b{color:#ffc48a}.t3 b{color:#a8dcff}
+  .t4 b{color:#c9b3ff}.t5 b{color:#a9e78f}.t6 b{color:#ffa8e0}.t7 b{color:#ff8f8f}
+  table{width:100%;border-collapse:collapse;font-size:14.5px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid #1b2a21}
+  th{color:#9fb8a9;font-weight:600}
+  td:first-child{white-space:nowrap}
+  kbd{
+    background:#1d2c23;border:1px solid #33473a;border-bottom-width:2px;border-radius:6px;
+    padding:1px 7px;font:600 12.5px/1.6 ui-monospace,Consolas,monospace;color:#e6f4ec;
+  }
+  footer{padding:44px 0 60px;text-align:center;color:#5f766a;font-size:13px;border-top:1px solid #16241c}
+  .note{color:#6b8377;font-size:13px;margin-top:10px}
+  @media (prefers-reduced-motion:no-preference){
+    .card,.tower,figure{transition:transform .18s,border-color .18s}
+    .card:hover,.tower:hover{border-color:#3f614d;transform:translateY(-2px)}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <h1>塔&nbsp;防</h1>
+  <div class="sub">TOWER&nbsp;&nbsp;DEFENSE</div>
+  <p class="lead">
+    纯 pygame 手写的单文件 Windows 塔防。7 种塔配 4 组羁绊、6 区域战役、无限深层的无尽模式、
+    每日固定地图、种子地图与自定义关卡编辑器 —— 解压即玩，不依赖 Python。
+  </p>
+  <div class="cta">
+    <a class="btn primary" href="https://github.com/janasky/TowerDefense/releases/latest">下载最新版<small>v3.2 · Windows x64 · 单文件</small></a>
+    <a class="btn" href="https://github.com/janasky/TowerDefense">源代码</a>
+    <a class="btn" href="https://github.com/janasky/TowerDefense/releases">全部版本</a>
+  </div>
+</header>
+
+<section>
+  <h2>玩法<span class="tag">v3.2</span></h2>
+  <p class="sec-desc">一局从 250 金币起手，守到第 61 波大 BOSS 或撑到打不动为止。</p>
+  <div class="grid g3">
+    <div class="card"><h3>战役 · 6 区域 61 波</h3><p>绿野前哨一路推进到熔火深渊，最后一波是大 BOSS 专列。每区有独立配色与装饰，进区发补给。</p></div>
+    <div class="card"><h3>无尽 · 深层无限</h3><p>每 10 波换一个区域，永不封顶。深处按「区域名 · 第 N 重」编号，配色随重数渐变，越深越暗。</p></div>
+    <div class="card"><h3>每日挑战</h3><p>按日期哈希固定一张图，一天一张，记当日最高波次。<span class="k">同一天所有人同一张图</span>。</p></div>
+    <div class="card"><h3>种子地图</h3><p>输入任意文字或数字当种子，同种子永远同图。图由迷宫 / 锯齿 / 双路 / 蛇形四个家族随机生成。</p></div>
+    <div class="card"><h3>挑战模式</h3><p>铁血（初始生命更少）、精简（只给 12 座塔）、限时（开波倒计时 5.5 秒）、三塔（只许三种塔）。挑战固定一张图，成绩可比。</p></div>
+    <div class="card"><h3>自定义关卡</h3><p>网格上画路线，可设多个起点与多个终点、障碍、加成格、初始金币（可 ∞）、总波数（可 ∞），存成 JSON；带 TD2 分享码与导入导出。</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>7 种塔 + 4 组羁绊</h2>
+  <p class="sec-desc">相邻 2 格内凑出指定组合就会互相强化，塔身发光。每座塔还能练到 5 级并选一条专精。</p>
+  <div class="towers">
+    <div class="tower t1"><b>箭塔</b><span>单体速射，便宜好铺</span></div>
+    <div class="tower t2"><b>炮塔</b><span>范围溅射，清小兵</span></div>
+    <div class="tower t3"><b>冰塔</b><span>减速，拖住队形</span></div>
+    <div class="tower t4"><b>穿刺塔</b><span>一线穿透 3 个</span></div>
+    <div class="tower t5"><b>毒塔</b><span>中毒持续掉血</span></div>
+    <div class="tower t6"><b>魔法塔</b><span>链电跳 2 个目标</span></div>
+    <div class="tower t7"><b>毁灭塔</b><span>10000 金，超远溅射</span></div>
+  </div>
+  <p class="note">羁绊：碎冰 / 毒爆 / 超载 / 穿刺 —— 同局凑齐 4 组解锁「四位一体」成就。</p>
+</section>
+
+<section>
+  <h2>成长与 meta</h2>
+  <div class="grid g3">
+    <div class="card"><h3>技能树 5 项</h3><p>金库、生命、火力、攻速、冷却，用通关点数永久强化，每局起手就更舒服。</p></div>
+    <div class="card"><h3>遗物 · 波间事件</h3><p>每 10 波三选一遗物，每 5 波二选一事件：火力核心、装填马达、印钞机、急救包……</p></div>
+    <div class="card"><h3>存款利息阶梯</h3><p>攒钱有回报：2% / 3% / 4% / 5% 四档，单波上限随档位提高。</p></div>
+    <div class="card"><h3>连杀赏金</h3><p>一直不漏怪，收益一路涨到 +50%；漏一只就清零。</p></div>
+    <div class="card"><h3>16 条成就</h3><p>从「初战告捷」到「无尽之壁」「百区行者」「毁灭者」，未解锁的会显示进度（如 156/200）。</p></div>
+    <div class="card"><h3>记录榜</h3><p>战役、四种挑战、自定义、无尽、每日挑战各自记最佳波次、最快通关与剩余生命。</p></div>
+  </div>
+</section>
+
+<section>
+  <h2>截图</h2>
+  <p class="sec-desc">全部为游戏内实际画面。</p>
+  <div class="shots">
+    <figure><img src="img/menu.png" alt="主菜单"><figcaption>主菜单：战役 / 无尽 / 每日挑战 / 种子 / 挑战 / 编辑器</figcaption></figure>
+    <figure><img src="img/daily.png" alt="每日挑战对局"><figcaption>每日挑战：右上「每日」徽标，波次无限，地图按日期固定</figcaption></figure>
+    <figure><img src="img/map_jag.png" alt="锯齿家族地图"><figcaption>种子地图 · 锯齿家族：搓板状路面，一路小拐弯</figcaption></figure>
+    <figure><img src="img/map_split.png" alt="双路家族地图"><figcaption>种子地图 · 双路家族：两个起点夹击，中途汇合</figcaption></figure>
+    <figure><img src="img/bonds.png" alt="羁绊与 BOSS"><figcaption>4 组羁绊同时激活 + 大 BOSS 三阶段血条</figcaption></figure>
+    <figure><img src="img/achv.png" alt="成就页"><figcaption>成就页：16 条，锁定的显示解锁条件与进度</figcaption></figure>
+  </div>
+</section>
+
+<section>
+  <h2>操作</h2>
+  <div class="grid g3">
+    <div class="card">
+      <h3>建造与升级</h3>
+      <p><kbd>1</kbd>–<kbd>7</kbd> 选塔 · 左键放塔 · 点已建塔查看/升级 · 右键取消</p>
+    </div>
+    <div class="card">
+      <h3>节奏</h3>
+      <p><kbd>空格</kbd> 手动开波 · <kbd>Tab</kbd> 切速度（0.5–50×）· <kbd>N</kbd> 下一波 · <kbd>R</kbd> 再来一局</p>
+    </div>
+    <div class="card">
+      <h3>其他</h3>
+      <p><kbd>Q</kbd>/<kbd>W</kbd>/<kbd>E</kbd> 三个主动技能 · <kbd>T</kbd> 目标优先级 · <kbd>F5</kbd> 存档 · <kbd>H</kbd> 操作浮层 · <kbd>F11</kbd> 全屏 · <kbd>Esc</kbd> 暂停/菜单</p>
+    </div>
+    <div class="card">
+      <h3>自动</h3>
+      <p>自动塔 / 自动升 / 自动技 / 自动命 / 全自动 / 自动下一波，高倍速挂机也能稳住阵型</p>
+    </div>
+    <div class="card">
+      <h3>存档</h3>
+      <p>3 个槽位，每清一波自动存；设置页可导出 <code>save_export.json</code>、导入 <code>save_import.json</code>（换电脑用）</p>
+    </div>
+    <div class="card">
+      <h3>设置</h3>
+      <p>音量、背景音乐（程序合成）、音效、三档窗口尺寸、全屏、粒子特效开关</p>
+    </div>
+  </div>
+</section>
+
+<section>
+  <h2>开发</h2>
+  <p class="sec-desc">源码只有一个 <code>td_game.py</code>，改完跑 <code>build.ps1</code> 出单文件 exe。</p>
+  <table>
+    <tr><th>文件</th><th>作用</th></tr>
+    <tr><td><code>td_game.py</code></td><td>全部游戏逻辑与绘制（pygame）</td></tr>
+    <tr><td><code>build.ps1</code></td><td>打包：先跑四段自检（语法 / 越界回归 / 数值平衡 / 性能预算），再 PyInstaller onefile</td></tr>
+    <tr><td><code>check_bounds.py</code></td><td>塔会不会朝界外或未出现的怪开火</td></tr>
+    <tr><td><code>balance_check.py</code></td><td>前几波能不能跑通、数值是否崩</td></tr>
+    <tr><td><code>perf_check.py</code></td><td>满塔时 update+draw 每帧耗时上限</td></tr>
+  </table>
+  <p class="note">运行需要 Python 3.13 + pygame-ce 2.5.x；打包用 PyInstaller。存档在 <code>%APPDATA%\TowerDefense\save.json</code>。</p>
+</section>
+
+<footer>
+  <div>塔防 TOWER DEFENSE · 由 janasky 手写</div>
+  <div class="note">页面与游戏均为原创实现，图标与音效程序生成，不含第三方素材。</div>
+</footer>
+
+</div>
+</body>
+</html>

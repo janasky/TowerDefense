@@ -1,0 +1,13 @@
+# 构建产物 / 本地存档，不进仓库
+__pycache__/
+build/
+dist/
+TowerDefense.exe
+previews/
+levels/
+*.pyc
+save_export.json
+save_import.json
+
+# 依赖本机路径
+TowerDefense.spec
