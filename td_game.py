@@ -417,6 +417,18 @@ RUN_PATH = os.path.join(SAVE_DIR, 'run.json')
 RUN_SLOTS = 3
 
 
+def isolate_autotest_save():
+    """TD_AUTOTEST=1 跑的是自动化冒烟测试，绝不能碰真实存档：改到临时目录去。"""
+    global SAVE_DIR, SAVE_PATH, RUN_PATH
+    if os.environ.get('TD_AUTOTEST') != '1' or os.environ.get('TD_AUTOTEST_SAVE') == '1':
+        return False
+    import tempfile
+    SAVE_DIR = os.path.join(tempfile.gettempdir(), 'td_autotest')
+    SAVE_PATH = os.path.join(SAVE_DIR, 'save.json')
+    RUN_PATH = os.path.join(SAVE_DIR, 'run.json')
+    return True
+
+
 def run_path(slot=0):
     return os.path.join(SAVE_DIR, 'run%d.json' % (int(slot) + 1))
 
@@ -6753,6 +6765,7 @@ def enable_dpi_awareness():
 
 
 def main():
+    isolate_autotest_save()      # 冒烟测试写临时目录，真实存档一个字节都不动
     enable_dpi_awareness()
     pygame.init()
     pygame.display.set_caption('塔防 Tower Defense')
